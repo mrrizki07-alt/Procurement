@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Database Barang Procurement — JPC</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0d0f12;
+    --surface: #141720;
+    --surface2: #1c2030;
+    --surface3: #242840;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --accent: #3d7cff;
+    --accent2: #00d4aa;
+    --accent3: #ff6b35;
+    --warn: #f5b642;
+    --text: #e8eaf0;
+    --text2: #8b90a4;
+    --text3: #5a5f72;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 14px; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+  /* LAYOUT */
+  .layout { display: flex; height: 100vh; overflow: hidden; }
+  .sidebar { width: 220px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+  .main { flex: 1; overflow: auto; display: flex; flex-direction: column; }
+
+  /* SIDEBAR */
+  .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); }
+  .sidebar-logo .brand { font-size: 11px; font-family: var(--mono); color: var(--accent); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 2px; }
+  .sidebar-logo .title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .sidebar-nav { padding: 12px 10px; flex: 1; overflow-y: auto; }
+  .nav-section { font-size: 10px; font-family: var(--mono); color: var(--text3); letter-spacing: .1em; padding: 8px 10px 4px; text-transform: uppercase; }
+  .nav-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--radius); cursor: pointer; color: var(--text2); font-size: 13px; margin-bottom: 2px; transition: all .15s; border: none; background: none; width: 100%; text-align: left; }
+  .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; opacity: .7; }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(61,124,255,.15); color: var(--accent); }
+  .nav-item.active svg { opacity: 1; }
+  .sidebar-footer { padding: 14px 16px; border-top: 1px solid var(--border); }
+  .stat-mini { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+  .stat-mini span:last-child { color: var(--accent2); font-family: var(--mono); }
+
+  /* TOPBAR */
+  .topbar { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--surface); flex-shrink: 0; }
+  .topbar-title { font-size: 15px; font-weight: 600; color: var(--text); }
+  .topbar-sub { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 1px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--radius); border: none; cursor: pointer; font-size: 12px; font-family: var(--sans); font-weight: 500; transition: all .15s; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #5a8fff; }
+  .btn-secondary { background: var(--surface2); color: var(--text2); border: 1px solid var(--border2); }
+  .btn-secondary:hover { background: var(--surface3); color: var(--text); }
+  .btn-success { background: rgba(0,212,170,.15); color: var(--accent2); border: 1px solid rgba(0,212,170,.25); }
+  .btn-warn { background: rgba(245,182,66,.12); color: var(--warn); border: 1px solid rgba(245,182,66,.2); }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  .btn-xs { padding: 3px 8px; font-size: 10px; font-family: var(--mono); }
+  .btns { display: flex; gap: 8px; align-items: center; }
+
+  /* CONTENT */
+  .content { padding: 20px 24px; flex: 1; overflow: auto; }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* METRICS */
+  .metrics { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; }
+  .metric-l { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; font-family: var(--mono); margin-bottom: 6px; }
+  .metric-v { font-size: 22px; font-weight: 600; color: var(--text); line-height: 1; font-family: var(--mono); }
+  .metric-v.accent { color: var(--accent); }
+  .metric-v.green { color: var(--accent2); }
+  .metric-v.warn { color: var(--warn); }
+  .metric-s { font-size: 10px; color: var(--text3); margin-top: 4px; }
+
+  /* FILTER BAR */
+  .filter-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .filter-bar input, .filter-bar select { background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius); color: var(--text); font-size: 12px; padding: 6px 10px; font-family: var(--sans); outline: none; }
+  .filter-bar input { flex: 1; min-width: 200px; }
+  .filter-bar input::placeholder { color: var(--text3); }
+  .filter-bar input:focus, .filter-bar select:focus { border-color: var(--accent); }
+  .filter-bar select option { background: var(--surface2); }
+  .filter-bar select { min-width: 130px; }
+  .filter-label { font-size: 11px; color: var(--text3); font-family: var(--mono); white-space: nowrap; }
+
+  /* TABLE */
+  .tbl-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 16px; }
+  .tbl-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .tbl-header-title { font-size: 12px; font-weight: 500; color: var(--text2); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th { padding: 10px 12px; text-align: left; font-size: 10px; font-family: var(--mono); color: var(--text3); text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--border); background: var(--surface); cursor: pointer; white-space: nowrap; user-select: none; }
+  thead th:hover { color: var(--text2); }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: rgba(255,255,255,.02); }
+  .td-desc { max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .td-mono { font-family: var(--mono); font-size: 11px; }
+  .td-price { font-family: var(--mono); color: var(--accent2); font-weight: 500; }
+  .td-qty { font-family: var(--mono); }
+  .td-actions { white-space: nowrap; display: flex; gap: 4px; }
+
+  /* BADGES */
+  .badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 500; font-family: var(--mono); white-space: nowrap; }
+  .badge-blue { background: rgba(61,124,255,.15); color: #6a9eff; border: 1px solid rgba(61,124,255,.2); }
+  .badge-green { background: rgba(0,212,170,.12); color: var(--accent2); border: 1px solid rgba(0,212,170,.18); }
+  .badge-amber { background: rgba(245,182,66,.12); color: var(--warn); border: 1px solid rgba(245,182,66,.18); }
+  .badge-red { background: rgba(255,107,53,.12); color: #ff8a65; border: 1px solid rgba(255,107,53,.18); }
+  .badge-gray { background: rgba(255,255,255,.06); color: var(--text2); border: 1px solid var(--border2); }
+  .badge-purple { background: rgba(167,139,250,.12); color: #c4b5fd; border: 1px solid rgba(167,139,250,.18); }
+
+  /* PAGER */
+  .pager { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--border); }
+  .pager-info { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+  .pager-btn { background: var(--surface2); border: 1px solid var(--border2); color: var(--text2); border-radius: var(--radius); padding: 4px 10px; font-size: 11px; cursor: pointer; }
+  .pager-btn:hover { background: var(--surface3); color: var(--text); }
+  .pager-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+  /* MODAL OVERLAY */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
+  .overlay.show { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-lg); padding: 24px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; }
+  .modal-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .modal-sub { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-bottom: 20px; }
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 11px; color: var(--text2); font-family: var(--mono); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 5px; display: block; }
+  .form-control { width: 100%; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius); color: var(--text); font-size: 13px; padding: 8px 12px; font-family: var(--sans); outline: none; transition: border-color .15s; }
+  .form-control:focus { border-color: var(--accent); }
+  .form-control::placeholder { color: var(--text3); }
+  select.form-control option { background: var(--surface2); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-hint { font-size: 10px; color: var(--text3); margin-top: 4px; font-family: var(--mono); }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+  /* UNIT TAG INPUT */
+  .unit-tags { display: flex; flex-wrap: wrap; gap: 6px; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 6px 8px; min-height: 40px; cursor: text; }
+  .unit-tags:focus-within { border-color: var(--accent); }
+  .unit-tag { display: inline-flex; align-items: center; gap: 4px; background: rgba(61,124,255,.15); color: #6a9eff; border: 1px solid rgba(61,124,255,.25); border-radius: 4px; font-size: 11px; padding: 2px 6px; font-family: var(--mono); }
+  .unit-tag .rm { cursor: pointer; opacity: .6; font-size: 10px; }
+  .unit-tag .rm:hover { opacity: 1; }
+  .unit-tags input { background: none; border: none; outline: none; color: var(--text); font-size: 12px; flex: 1; min-width: 80px; font-family: var(--sans); }
+
+  /* NORMALIZE PANEL */
+  .norm-item { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
+  .norm-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .norm-variants { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  .norm-variant { font-size: 10px; background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); padding: 2px 6px; border-radius: 3px; font-family: var(--mono); cursor: pointer; }
+  .norm-variant.selected { background: rgba(0,212,170,.12); color: var(--accent2); border-color: rgba(0,212,170,.25); }
+  .norm-std-input { background: var(--surface3); border: 1px solid var(--border2); border-radius: var(--radius); color: var(--text); font-size: 12px; padding: 6px 10px; font-family: var(--sans); width: 100%; outline: none; }
+  .norm-std-input:focus { border-color: var(--accent2); }
+  .similarity-bar { height: 3px; background: var(--surface3); border-radius: 2px; overflow: hidden; margin-top: 4px; }
+  .similarity-fill { height: 100%; background: var(--accent2); border-radius: 2px; }
+  .norm-count { font-size: 10px; color: var(--text3); font-family: var(--mono); }
+
+  /* TREND PANEL */
+  .trend-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 14px; }
+  .trend-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+  .trend-sub { font-size: 10px; color: var(--text3); font-family: var(--mono); margin-bottom: 12px; }
+  .chart-container { position: relative; height: 180px; }
+  .trend-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .trend-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; }
+  .trend-stat-l { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 3px; }
+  .trend-stat-v { font-size: 14px; font-weight: 600; font-family: var(--mono); color: var(--text); }
+  .trend-stat-v.up { color: #ff6b6b; }
+  .trend-stat-v.dn { color: var(--accent2); }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 20px; right: 20px; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 10px 16px; font-size: 12px; color: var(--text); z-index: 999; transform: translateY(60px); opacity: 0; transition: all .25s; display: flex; align-items: center; gap: 8px; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); flex-shrink: 0; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 2px; }
+
+  /* SECTION TITLES */
+  .sec-title { font-size: 11px; font-family: var(--mono); color: var(--text3); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 12px; }
+
+  /* DIVIDER */
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 40px; color: var(--text3); font-size: 13px; }
+  .empty svg { width: 32px; height: 32px; margin-bottom: 10px; opacity: .3; }
+
+  /* HIGHLIGHT */
+  mark { background: rgba(61,124,255,.25); color: var(--accent); padding: 0 2px; border-radius: 2px; }
+
+  /* AI BADGE */
+  .ai-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(0,212,170,.08); color: var(--accent2); border: 1px solid rgba(0,212,170,.15); font-family: var(--mono); }
+  .ai-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent2); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">JPC · Procurement</div>
+      <div class="title">Item Database</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Menu</div>
+      <button class="nav-item active" onclick="showPanel('database')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="17" width="18" height="4" rx="1"/></svg>
+        Database Barang
+      </button>
+      <button class="nav-item" onclick="showPanel('input')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>
+        Input Barang Baru
+      </button>
+      <button class="nav-item" onclick="showPanel('normalize')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+        Normalisasi Nama
+      </button>
+      <button class="nav-item" onclick="showPanel('trend')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Trend Harga
+      </button>
+      <button class="nav-item" onclick="showPanel('units')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+        Master Unit Alat
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="stat-mini"><span>Total Item</span><span id="sfTotal">–</span></div>
+      <div class="stat-mini"><span>Terstandarisasi</span><span id="sfNorm">–</span></div>
+      <div class="stat-mini"><span>Unit Terdaftar</span><span id="sfUnits">–</span></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- =================== PANEL: DATABASE =================== -->
+    <div id="panel-database" class="panel active">
+      <div class="topbar">
+        <div>
+          <div class="topbar-title">Database Barang Procurement</div>
+          <div class="topbar-sub">6.477 line item · 10 proyek · 2020–2026</div>
+        </div>
+        <div class="btns">
+          <button class="btn btn-warn btn-sm" onclick="showPanel('normalize')">⚡ Normalisasi Nama</button>
+          <button class="btn btn-primary btn-sm" onclick="showPanel('input')">+ Tambah Barang</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportCSV()">↓ Export CSV</button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="metrics">
+          <div class="metric"><div class="metric-l">Total Item</div><div class="metric-v accent" id="m1">–</div><div class="metric-s">line item aktif</div></div>
+          <div class="metric"><div class="metric-l">Kategori</div><div class="metric-v" id="m2">14</div><div class="metric-s">jenis kategori</div></div>
+          <div class="metric"><div class="metric-l">Avg Harga</div><div class="metric-v green" id="m3">–</div><div class="metric-s">per satuan</div></div>
+          <div class="metric"><div class="metric-l">Unit Alokasi</div><div class="metric-v warn" id="m4">–</div><div class="metric-s">dengan unit</div></div>
+          <div class="metric"><div class="metric-l">Duplikat Nama</div><div class="metric-v" style="color:#ff6b6b" id="m5">–</div><div class="metric-s">perlu normalisasi</div></div>
+        </div>
+
+        <div class="filter-bar">
+          <span class="filter-label">FILTER:</span>
+          <input type="text" id="searchInput" placeholder="Cari nama barang, supplier, kode item..." oninput="applyFilters()">
+          <select id="fCat" onchange="applyFilters()">
+            <option value="">Semua Kategori</option>
+            <option>BBM / Fuel</option><option>Bearing</option><option>Belt & Conveyor</option>
+            <option>Mesin & Motor</option><option>Fastener</option><option>Material Besi</option>
+            <option>Pelumas / Oli</option><option>Jasa / Fabrikasi</option><option>Kabel & Listrik</option>
+            <option>Filter & Seal</option><option>Transmisi</option><option>Pipa & Selang</option>
+            <option>Transport & Sewa</option><option>Lainnya</option>
+          </select>
+          <select id="fProj" onchange="applyFilters()">
+            <option value="">Semua Proyek</option>
+            <option>PT MTK OM</option><option>PT ABC OM</option><option>PT EST OM</option>
+            <option>MTK-INVES</option><option>MIFA-INVES 2026</option><option>PT MIFA OM</option>
+            <option>KPC O&M</option><option>PT HME OM</option><option>PT PLN BBI OM</option>
+          </select>
+          <select id="fYear" onchange="applyFilters()">
+            <option value="">Semua Tahun</option>
+            <option>2020</option><option>2021</option><option>2022</option>
+            <option>2023</option><option>2024</option><option>2025</option><option>2026</option>
+          </select>
+          <select id="fUnit" onchange="applyFilters()">
+            <option value="">Semua Unit</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" onclick="resetFilters()">✕ Reset</button>
+        </div>
+
+        <div class="tbl-wrap">
+          <div class="tbl-header">
+            <span class="tbl-header-title" id="tblCount">– item</span>
+            <div style="display:flex;gap:6px;align-items:center">
+              <span class="ai-badge"><span class="ai-dot"></span>AI Auto-Group aktif</span>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortTable('itemCode')">KODE #</th>
+                <th onclick="sortTable('stdName')">NAMA STANDAR ↕</th>
+                <th onclick="sortTable('category')">KATEGORI ↕</th>
+                <th onclick="sortTable('unitPrice')">HARGA SATUAN ↕</th>
+                <th onclick="sortTable('qty')">QTY ↕</th>
+                <th>SATUAN</th>
+                <th onclick="sortTable('tglPO')">TGL PO ↕</th>
+                <th>UNIT ALOKASI</th>
+                <th onclick="sortTable('project')">PROYEK ↕</th>
+                <th>SUPPLIER</th>
+                <th>AKSI</th>
+              </tr>
+            </thead>
+            <tbody id="itemTbody"></tbody>
+          </table>
+          <div class="pager">
+            <button class="pager-btn" id="btnPrev" onclick="prevPage()">← Prev</button>
+            <span class="pager-info" id="pageInfo">–</span>
+            <button class="pager-btn" id="btnNext" onclick="nextPage()">Next →</button>
+            <span style="flex:1"></span>
+            <span class="pager-info" id="totalInfo">–</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================== PANEL: INPUT =================== -->
+    <div id="panel-input" class="panel">
+      <div class="topbar">
+        <div>
+          <div class="topbar-title">Input Barang Baru</div>
+          <div class="topbar-sub">Tambah atau edit data item procurement</div>
+        </div>
+        <div class="btns">
+          <button class="btn btn-secondary btn-sm" onclick="showPanel('database')">← Kembali</button>
+        </div>
+      </div>
+      <div class="content">
+        <div style="max-width:640px">
+          <div class="sec-title">Informasi Barang</div>
+          <div class="form-group">
+            <label class="form-label">Nama Barang (Raw)</label>
+            <input type="text" class="form-control" id="inp_rawName" placeholder="Contoh: Bearing 23036 CCK/33 FAG" oninput="suggestStdName()">
+            <div class="form-hint">Nama asli dari PO / invoice supplier</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nama Standar <span class="ai-badge" style="margin-left:4px"><span class="ai-dot"></span>AI Saran</span></label>
+            <input type="text" class="form-control" id="inp_stdName" placeholder="Nama standar akan disarankan otomatis...">
+            <div id="nameSuggestions" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px"></div>
+            <div class="form-hint">Nama yang akan digunakan sebagai standar di seluruh database</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kode Item</label>
+            <input type="text" class="form-control" id="inp_itemCode" placeholder="Auto-generate jika kosong: ITEM-0001">
+            <div class="form-hint">Kode unik sebagai ID item standar</div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="sec-title">Spesifikasi & Harga</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Kategori</label>
+              <select class="form-control" id="inp_cat">
+                <option>BBM / Fuel</option><option>Bearing</option><option>Belt & Conveyor</option>
+                <option>Mesin & Motor</option><option>Fastener</option><option>Material Besi</option>
+                <option>Pelumas / Oli</option><option>Jasa / Fabrikasi</option><option>Kabel & Listrik</option>
+                <option>Filter & Seal</option><option>Transmisi</option><option>Pipa & Selang</option>
+                <option>Transport & Sewa</option><option>Lainnya</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Satuan</label>
+              <select class="form-control" id="inp_um">
+                <option>Pcs</option><option>Ea</option><option>Set</option><option>Lot</option>
+                <option>Liter</option><option>Kg</option><option>Meter</option><option>Drum</option>
+                <option>Lembar</option><option>Batang</option><option>Roll</option><option>Unit</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Harga Satuan (Rp)</label>
+              <input type="number" class="form-control" id="inp_price" placeholder="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Qty</label>
+              <input type="number" class="form-control" id="inp_qty" placeholder="0">
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Tanggal PO</label>
+              <input type="date" class="form-control" id="inp_tglPO">
+            </div>
+            <div class="form-group">
+              <label class="form-label">No. PO</label>
+              <input type="text" class="form-control" id="inp_noPO" placeholder="2026/BPN-L-0001">
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="sec-title">Alokasi & Proyek</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Proyek</label>
+              <select class="form-control" id="inp_proj">
+                <option>PT MTK OM</option><option>PT ABC OM</option><option>PT EST OM</option>
+                <option>MTK-INVES</option><option>MIFA-INVES 2026</option><option>PT MIFA OM</option>
+                <option>KPC O&M</option><option>PT HME OM</option><option>PT PLN BBI OM</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Supplier</label>
+              <input type="text" class="form-control" id="inp_supplier" placeholder="Nama supplier">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Unit Alokasi Alat Berat</label>
+            <div class="unit-tags" id="unitTagsContainer" onclick="document.getElementById('unitTagInput').focus()">
+              <input type="text" id="unitTagInput" placeholder="Ketik kode unit lalu Enter... contoh: PC200-001" onkeydown="handleUnitTag(event)">
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px" id="unitSuggestions"></div>
+            <div class="form-hint">Tekan Enter setelah setiap kode unit. Bisa isi lebih dari 1 unit.</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Keterangan</label>
+            <textarea class="form-control" id="inp_notes" rows="2" placeholder="Catatan tambahan..." style="resize:vertical"></textarea>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn btn-primary" onclick="saveItem()">💾 Simpan Barang</button>
+            <button class="btn btn-secondary" onclick="clearForm()">✕ Bersihkan Form</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================== PANEL: NORMALIZE =================== -->
+    <div id="panel-normalize" class="panel">
+      <div class="topbar">
+        <div>
+          <div class="topbar-title">Normalisasi Nama Barang</div>
+          <div class="topbar-sub">AI grouping nama mirip → 1 nama standar</div>
+        </div>
+        <div class="btns">
+          <span class="ai-badge"><span class="ai-dot"></span>AI Grouping Aktif</span>
+          <button class="btn btn-success btn-sm" onclick="approveAll()">✓ Approve Semua</button>
+          <button class="btn btn-secondary btn-sm" onclick="showPanel('database')">← Kembali</button>
+        </div>
+      </div>
+      <div class="content">
+        <div style="background:var(--surface2);border:1px solid rgba(245,182,66,.2);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:20px;display:flex;gap:12px;align-items:flex-start">
+          <span style="font-size:18px">💡</span>
+          <div>
+            <div style="font-size:13px;font-weight:500;color:var(--warn);margin-bottom:4px">Saran Normalisasi Nama Item</div>
+            <div style="font-size:12px;color:var(--text2);line-height:1.6">
+              Sistem mendeteksi nama-nama item yang sama tapi ditulis berbeda. Tinjau setiap grup, edit nama standar jika perlu, lalu klik <strong>Approve</strong> atau <strong>Approve Semua</strong>.
+              Setelah diapprove, semua varian akan ter-mapping ke 1 nama standar + kode unik.
+            </div>
+          </div>
+        </div>
+        <div id="normGroups"></div>
+      </div>
+    </div>
+
+    <!-- =================== PANEL: TREND =================== -->
+    <div id="panel-trend" class="panel">
+      <div class="topbar">
+        <div>
+          <div class="topbar-title">Trend Harga & Qty</div>
+          <div class="topbar-sub">Analisis perubahan harga per item dari waktu ke waktu</div>
+        </div>
+        <div class="btns">
+          <select id="trendItemSelect" class="btn btn-secondary" style="min-width:220px;font-size:12px" onchange="renderTrendPanel()">
+            <option value="">-- Pilih Item --</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" onclick="showPanel('database')">← Kembali</button>
+        </div>
+      </div>
+      <div class="content" id="trendContent">
+        <div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><br>Pilih item dari dropdown untuk melihat trend harga</div>
+      </div>
+    </div>
+
+    <!-- =================== PANEL: UNITS =================== -->
+    <div id="panel-units" class="panel">
+      <div class="topbar">
+        <div>
+          <div class="topbar-title">Master Unit Alat Berat</div>
+          <div class="topbar-sub">Daftar unit yang terdaftar sebagai alokasi barang</div>
+        </div>
+        <div class="btns">
+          <button class="btn btn-primary btn-sm" onclick="openUnitModal()">+ Tambah Unit</button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>KODE UNIT</th><th>NAMA UNIT</th><th>TIPE</th><th>PROYEK</th><th>STATUS</th><th>AKSI</th></tr></thead>
+            <tbody id="unitTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- MODAL: EDIT ITEM -->
+<div class="overlay" id="editOverlay">
+  <div class="modal">
+    <div class="modal-title">Edit Data Item</div>
+    <div class="modal-sub" id="editModalSub">–</div>
+    <div class="form-group">
+      <label class="form-label">Nama Standar</label>
+      <input type="text" class="form-control" id="edit_stdName">
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Harga Satuan (Rp)</label>
+        <input type="number" class="form-control" id="edit_price">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Qty</label>
+        <input type="number" class="form-control" id="edit_qty">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Unit Alokasi Alat Berat</label>
+      <div class="unit-tags" id="editUnitTagsContainer" onclick="document.getElementById('editUnitTagInput').focus()">
+        <input type="text" id="editUnitTagInput" placeholder="Kode unit lalu Enter..." onkeydown="handleEditUnitTag(event)">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Keterangan</label>
+      <textarea class="form-control" id="edit_notes" rows="2" style="resize:vertical"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeEditModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveEdit()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADD UNIT -->
+<div class="overlay" id="unitOverlay">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-title">Tambah Unit Alat Berat</div>
+    <div class="modal-sub">Daftarkan unit ke master unit alokasi</div>
+    <div class="form-group">
+      <label class="form-label">Kode Unit</label>
+      <input type="text" class="form-control" id="u_code" placeholder="PC200-001 / HD785-003 / B 1234 XX">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Nama Unit</label>
+      <input type="text" class="form-control" id="u_name" placeholder="Excavator PC200-8 Unit 1">
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Tipe Alat</label>
+        <select class="form-control" id="u_type">
+          <option>Excavator</option><option>Dump Truck</option><option>Wheel Loader</option>
+          <option>Bulldozer</option><option>Motor Grader</option><option>Crane</option>
+          <option>Compactor</option><option>Generator</option><option>Conveyor</option>
+          <option>Crusher</option><option>Pompa</option><option>Lainnya</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Proyek</label>
+        <select class="form-control" id="u_proj">
+          <option>PT MTK OM</option><option>PT ABC OM</option><option>PT EST OM</option>
+          <option>MTK-INVES</option><option>MIFA-INVES 2026</option><option>PT MIFA OM</option>
+          <option>KPC O&M</option><option>PT HME OM</option><option>PT PLN BBI OM</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Status</label>
+      <select class="form-control" id="u_status">
+        <option>Aktif</option><option>Standby</option><option>Perbaikan</option><option>Purna</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeUnitModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveUnit()">Simpan Unit</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span class="toast-dot"></span><span id="toastMsg"></span></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ===================== DATA =====================
+let ITEMS = [
+  {id:1,itemCode:'ITEM-0001',rawName:'Fuel Bio Solar B35',stdName:'BBM Solar Industri B35/B40',category:'BBM / Fuel',unitPrice:12000,qty:45000,um:'Liter',tglPO:'2024-12-30',project:'PT MTK OM',supplier:'Barokah Bersaudara Perkasa',units:['DOMS-WHE-001','DOMS-WHE-002'],notes:'',nomMHB:'MHB 094/2024',normalized:true},
+  {id:2,itemCode:'ITEM-0002',rawName:'Fuel Bio Solar - B40',stdName:'BBM Solar Industri B35/B40',category:'BBM / Fuel',unitPrice:15600,qty:5000,um:'Liter',tglPO:'2025-01-14',project:'PT MTK OM',supplier:'Barokah Bersaudara Perkasa',units:['DOMS-WHE-001'],notes:'',nomMHB:'MHB 001/2025',normalized:true},
+  {id:3,itemCode:'ITEM-0003',rawName:'HSD Solar Industri',stdName:'BBM Solar Industri B35/B40',category:'BBM / Fuel',unitPrice:14500,qty:40000,um:'Liter',tglPO:'2025-01-16',project:'PT MTK OM',supplier:'Kaltim Raya Energi',units:['DT-001','DT-002','DT-003'],notes:'',nomMHB:'MHB 001/2025',normalized:true},
+  {id:4,itemCode:'ITEM-0004',rawName:'BBM Fuel Solar HSD',stdName:'BBM Solar Industri B35/B40',category:'BBM / Fuel',unitPrice:14300,qty:40000,um:'Liter',tglPO:'2025-03-21',project:'PT MTK OM',supplier:'Kaltim Raya Energi',units:['DT-001','DT-002'],notes:'',nomMHB:'MHB 003/2025',normalized:true},
+  {id:5,itemCode:'ITEM-0005',rawName:'BBM Fuel Solar B35/B40',stdName:'BBM Solar Industri B35/B40',category:'BBM / Fuel',unitPrice:12710,qty:30000,um:'Liter',tglPO:'2025-06-24',project:'PT MTK OM',supplier:'Benuo Rimba Nusantara',units:['DT-001','DT-002','DT-003'],notes:'',nomMHB:'MHB 006/2025',normalized:true},
+  {id:6,itemCode:'ITEM-0006',rawName:'BBM Fuel Solar B40',stdName:'BBM Solar Industri B35/B40',category:'BBM / Fuel',unitPrice:13830,qty:40000,um:'Liter',tglPO:'2025-10-07',project:'PT MTK OM',supplier:'Benuo Rimba Nusantara',units:['DT-001','DT-002'],notes:'',nomMHB:'MHB 010/2025',normalized:true},
+  {id:7,itemCode:'ITEM-0007',rawName:'BBM Fuel Solar B40 Periode Des 2025',stdName:'BBM Solar Industri B35/B40',category:'BBM / Fuel',unitPrice:14550,qty:25000,um:'Liter',tglPO:'2025-12-10',project:'PT MTK OM',supplier:'Cahaya Maju Sejahtera Abadi',units:['DT-001'],notes:'',nomMHB:'MHB 012/2025',normalized:true},
+  {id:8,itemCode:'ITEM-0008',rawName:'BBM Fuel Solar B40 Jan 2026',stdName:'BBM Solar Industri B35/B40',category:'BBM / Fuel',unitPrice:14150,qty:30000,um:'Liter',tglPO:'2026-01-05',project:'PT MTK OM',supplier:'Benuo Rimba Nusantara',units:['DT-001','DT-002'],notes:'',nomMHB:'MHB 001/2026',normalized:true},
+  {id:9,itemCode:'ITEM-0009',rawName:'Bearing 23036 CCK/33 FAG',stdName:'Bearing 23036 CCK/W33 FAG',category:'Bearing',unitPrice:15500000,qty:2,um:'Pcs',tglPO:'2020-09-21',project:'PT MTK OM',supplier:'Proteknik Mega Persada',units:['CONV-001'],notes:'',nomMHB:'MHB 000/2020',normalized:true},
+  {id:10,itemCode:'ITEM-0010',rawName:'Bearing 23036 CCK/33 "FAG"',stdName:'Bearing 23036 CCK/W33 FAG',category:'Bearing',unitPrice:18200000,qty:2,um:'Pcs',tglPO:'2024-01-12',project:'PT MTK OM',supplier:'Proteknik Mega Persada',units:['CONV-001'],notes:'Harga naik 17%',nomMHB:'MHB 001/2024',normalized:true},
+  {id:11,itemCode:'ITEM-0011',rawName:'Bearing 23036 CCK/W33 FAG',stdName:'Bearing 23036 CCK/W33 FAG',category:'Bearing',unitPrice:19500000,qty:2,um:'Pcs',tglPO:'2025-04-10',project:'PT MTK OM',supplier:'Proteknik Mega Persada',units:['CONV-001'],notes:'',nomMHB:'MHB 004/2025',normalized:true},
+  {id:12,itemCode:'ITEM-0012',rawName:'Bearing UCT 212 SNR',stdName:'Bearing UCT 212 SNR',category:'Bearing',unitPrice:450000,qty:10,um:'Pcs',tglPO:'2022-07-20',project:'PT ABC OM',supplier:'Dian Abadi Pratama',units:['CONV-002','CONV-003'],notes:'',nomMHB:'MHB 007/2022',normalized:true},
+  {id:13,itemCode:'ITEM-0013',rawName:'Bearing UCT-212 SNR',stdName:'Bearing UCT 212 SNR',category:'Bearing',unitPrice:480000,qty:8,um:'Pcs',tglPO:'2025-01-18',project:'PT ABC OM',supplier:'Dian Abadi Pratama',units:['CONV-002'],notes:'',nomMHB:'MHB 001/2025',normalized:true},
+  {id:14,itemCode:'ITEM-0014',rawName:'Bearing SKF 6310-2RS',stdName:'Bearing SKF 6310-2RS',category:'Bearing',unitPrice:285000,qty:20,um:'Pcs',tglPO:'2023-06-14',project:'PT EST OM',supplier:'Sefas Pelindotama',units:['PUMP-001'],notes:'',nomMHB:'MHB 006/2023',normalized:true},
+  {id:15,itemCode:'ITEM-0015',rawName:'Bearing SKF 6310 2RS',stdName:'Bearing SKF 6310-2RS',category:'Bearing',unitPrice:310000,qty:15,um:'Pcs',tglPO:'2024-03-22',project:'PT EST OM',supplier:'Sefas Pelindotama',units:['PUMP-001'],notes:'',nomMHB:'MHB 003/2024',normalized:true},
+  {id:16,itemCode:'ITEM-0016',rawName:'Conveyor Belt EP 1000/4 1200mm',stdName:'Conveyor Belt EP-1000/4 W1200mm',category:'Belt & Conveyor',unitPrice:4500000,qty:50,um:'Meter',tglPO:'2021-08-15',project:'PT MTK OM',supplier:'Stomil Indonesia',units:['CONV-001'],notes:'',nomMHB:'MHB 008/2021',normalized:true},
+  {id:17,itemCode:'ITEM-0017',rawName:'Conveyor Belt EP 1000/4 W.1200mm',stdName:'Conveyor Belt EP-1000/4 W1200mm',category:'Belt & Conveyor',unitPrice:4850000,qty:45,um:'Meter',tglPO:'2023-04-18',project:'PT MTK OM',supplier:'Reglin Rubber',units:['CONV-001'],notes:'',nomMHB:'MHB 004/2023',normalized:true},
+  {id:18,itemCode:'ITEM-0018',rawName:'Conveyor Belt EP 1250/4 1200mm',stdName:'Conveyor Belt EP-1250/4 W1200mm',category:'Belt & Conveyor',unitPrice:5200000,qty:40,um:'Meter',tglPO:'2022-05-20',project:'PT MTK OM',supplier:'Stomil Indonesia',units:['CONV-002'],notes:'',nomMHB:'MHB 005/2022',normalized:true},
+  {id:19,itemCode:'ITEM-0019',rawName:'Conveyor Belt EP1250/4 W1200',stdName:'Conveyor Belt EP-1250/4 W1200mm',category:'Belt & Conveyor',unitPrice:5600000,qty:35,um:'Meter',tglPO:'2024-02-14',project:'PT MTK OM',supplier:'Stomil Indonesia',units:['CONV-002'],notes:'',nomMHB:'MHB 002/2024',normalized:true},
+  {id:20,itemCode:'ITEM-0020',rawName:'Grease Gadus S2 V220 18Kg',stdName:'Grease Shell Gadus S2 V220 18Kg',category:'Pelumas / Oli',unitPrice:850000,qty:4,um:'Drum',tglPO:'2022-01-10',project:'PT MTK OM',supplier:'Chrisnata Mandiri Engineering',units:['PC200-001','PC300-001','WL-001'],notes:'',nomMHB:'MHB 001/2022',normalized:true},
+  {id:21,itemCode:'ITEM-0021',rawName:'Grease Gadus S2 V220',stdName:'Grease Shell Gadus S2 V220 18Kg',category:'Pelumas / Oli',unitPrice:920000,qty:4,um:'Drum',tglPO:'2023-03-08',project:'PT MTK OM',supplier:'Chrisnata Mandiri Engineering',units:['PC200-001','PC300-001'],notes:'',nomMHB:'MHB 003/2023',normalized:true},
+  {id:22,itemCode:'ITEM-0022',rawName:'Grease Gadus S2-V220 18Kg/drum',stdName:'Grease Shell Gadus S2 V220 18Kg',category:'Pelumas / Oli',unitPrice:990000,qty:6,um:'Drum',tglPO:'2025-03-15',project:'PT MTK OM',supplier:'Chrisnata Mandiri Engineering',units:['PC200-001','PC300-001','WL-001'],notes:'',nomMHB:'MHB 003/2025',normalized:true},
+  {id:23,itemCode:'ITEM-0023',rawName:'Baut Mur Hex 8.8 M20x80 + 2 Ring Plat + 1 Ring Ver',stdName:'Baut Mur Hex Grade 8.8 M20x80 + Ring',category:'Fastener',unitPrice:35000,qty:100,um:'Pcs',tglPO:'2021-04-12',project:'PT MTK OM',supplier:'Deiha Jaya Utama',units:['CONV-001','CONV-002'],notes:'',nomMHB:'MHB 004/2021',normalized:true},
+  {id:24,itemCode:'ITEM-0024',rawName:'Baut Mur Hex 8,8 + 2 Ring Plat + 1 Ring Ver',stdName:'Baut Mur Hex Grade 8.8 M20x80 + Ring',category:'Fastener',unitPrice:40000,qty:120,um:'Pcs',tglPO:'2023-03-25',project:'PT MTK OM',supplier:'Deiha Jaya Utama',units:['CONV-001'],notes:'',nomMHB:'MHB 003/2023',normalized:true},
+  {id:25,itemCode:'ITEM-0025',rawName:'Filter Udara Donaldson P181050',stdName:'Filter Udara Donaldson P181050',category:'Filter & Seal',unitPrice:1250000,qty:4,um:'Pcs',tglPO:'2022-05-10',project:'PT MTK OM',supplier:'Radika Surya Parts',units:['PC200-001'],notes:'',nomMHB:'MHB 005/2022',normalized:true},
+  {id:26,itemCode:'ITEM-0026',rawName:'Air Filter Donaldson P181050',stdName:'Filter Udara Donaldson P181050',category:'Filter & Seal',unitPrice:1480000,qty:4,um:'Pcs',tglPO:'2024-05-12',project:'PT MTK OM',supplier:'Radika Surya Parts',units:['PC200-001'],notes:'',nomMHB:'MHB 005/2024',normalized:true},
+  {id:27,itemCode:'ITEM-0027',rawName:'Filter Air Donaldson PN P181050',stdName:'Filter Udara Donaldson P181050',category:'Filter & Seal',unitPrice:1590000,qty:4,um:'Pcs',tglPO:'2025-01-16',project:'PT MTK OM',supplier:'Radika Surya Parts',units:['PC200-001','PC200-002'],notes:'',nomMHB:'MHB 001/2025',normalized:true},
+  {id:28,itemCode:'ITEM-0028',rawName:'Plate 10mm x 1200 x 2400 SS400',stdName:'Plate SS400 t10mm x 1200x2400',category:'Material Besi',unitPrice:1850000,qty:10,um:'Lembar',tglPO:'2021-06-15',project:'PT MTK OM',supplier:'Indo Logam Linggau',units:['FABR-GENERAL'],notes:'',nomMHB:'MHB 006/2021',normalized:true},
+  {id:29,itemCode:'ITEM-0029',rawName:'Plate SS400 10mm X 1200 x 2400',stdName:'Plate SS400 t10mm x 1200x2400',category:'Material Besi',unitPrice:2350000,qty:12,um:'Lembar',tglPO:'2023-10-05',project:'PT MTK OM',supplier:'Indo Logam Linggau',units:['FABR-GENERAL'],notes:'Harga naik',nomMHB:'MHB 010/2023',normalized:true},
+  {id:30,itemCode:'ITEM-0030',rawName:'Shell Rimula R4 X 15W-40 209L',stdName:'Oli Mesin Shell Rimula R4X 15W-40 209L',category:'Pelumas / Oli',unitPrice:5200000,qty:2,um:'Drum',tglPO:'2022-04-20',project:'PT ABC OM',supplier:'Sefas Pelindotama',units:['PC300-001','PC300-002'],notes:'',nomMHB:'MHB 004/2022',normalized:true},
+  {id:31,itemCode:'ITEM-0031',rawName:'Shell Rimula R4X 15W40 Drum 209 Liter',stdName:'Oli Mesin Shell Rimula R4X 15W-40 209L',category:'Pelumas / Oli',unitPrice:6450000,qty:3,um:'Drum',tglPO:'2025-02-28',project:'PT ABC OM',supplier:'Sefas Pelindotama',units:['PC300-001','PC300-002'],notes:'',nomMHB:'MHB 002/2025',normalized:true},
+  {id:32,itemCode:'ITEM-0032',rawName:'Pipe SCH40 4 inch API 5L',stdName:'Pipa SCH40 4" API 5L',category:'Pipa & Selang',unitPrice:850000,qty:20,um:'Batang',tglPO:'2022-03-15',project:'PT PLN BBI OM',supplier:'Sinar Borneo Metalindo',units:['PIPE-LINE-001'],notes:'',nomMHB:'MHB 003/2022',normalized:true},
+  {id:33,itemCode:'ITEM-0033',rawName:"Pipe SCH40 4'' API 5L",stdName:'Pipa SCH40 4" API 5L',category:'Pipa & Selang',unitPrice:1050000,qty:20,um:'Batang',tglPO:'2024-09-14',project:'PT PLN BBI OM',supplier:'Sinar Borneo Metalindo',units:['PIPE-LINE-001'],notes:'',nomMHB:'MHB 009/2024',normalized:true},
+  {id:34,itemCode:'ITEM-0034',rawName:'Sewa Water Truck Mitsubishi PSI 25HD',stdName:'Sewa Water Truck Mitsubishi 25HD',category:'Transport & Sewa',unitPrice:85000000,qty:1,um:'Unit',tglPO:'2024-05-15',project:'PT MTK OM',supplier:'Kairos Multi Sejahtera',units:['WTR-001'],notes:'',nomMHB:'MHB 005/2024',normalized:true},
+  {id:35,itemCode:'ITEM-0035',rawName:'Siemens Gear Motor 37KW 247RPM',stdName:'Gear Motor Siemens 37KW 247RPM IP55',category:'Mesin & Motor',unitPrice:109277000,qty:2,um:'Ea',tglPO:'2020-09-17',project:'PT MTK OM',supplier:'Proteknik Mega Persada',units:['CONV-001'],notes:'',nomMHB:'MHB 000/2020',normalized:true},
+  {id:36,itemCode:'ITEM-0036',rawName:'Electric Motor ABB 30KW 4Pole',stdName:'Motor Listrik ABB 30KW 4Pole 380V',category:'Mesin & Motor',unitPrice:45000000,qty:1,um:'Ea',tglPO:'2023-07-14',project:'PT EST OM',supplier:'Trakindo Utama',units:['PUMP-002'],notes:'',nomMHB:'MHB 007/2023',normalized:true},
+  {id:37,itemCode:'ITEM-0037',rawName:'Motor ABB 30KW 4Pole 380V',stdName:'Motor Listrik ABB 30KW 4Pole 380V',category:'Mesin & Motor',unitPrice:48500000,qty:1,um:'Ea',tglPO:'2024-09-20',project:'PT EST OM',supplier:'Trakindo Utama',units:['PUMP-002'],notes:'Harga naik 7.8%',nomMHB:'MHB 009/2024',normalized:true},
+  {id:38,itemCode:'ITEM-0038',rawName:'Transport Charge 0-50 km',stdName:'Transport Charge 0-50km',category:'Transport & Sewa',unitPrice:2500000,qty:1,um:'Lot',tglPO:'2022-11-15',project:'MIFA-INVES 2026',supplier:'Indah Yatama Cargo Bogor',units:[],notes:'',nomMHB:'MHB 011/2022',normalized:true},
+  {id:39,itemCode:'ITEM-0039',rawName:'Transport Charge (0 - 50 km)',stdName:'Transport Charge 0-50km',category:'Transport & Sewa',unitPrice:2750000,qty:1,um:'Lot',tglPO:'2023-06-18',project:'MIFA-INVES 2026',supplier:'Indah Yatama Cargo Bogor',units:[],notes:'',nomMHB:'MHB 006/2023',normalized:true},
+  {id:40,itemCode:'ITEM-0040',rawName:'Transport Charge 0 - 50km',stdName:'Transport Charge 0-50km',category:'Transport & Sewa',unitPrice:3000000,qty:1,um:'Lot',tglPO:'2024-04-22',project:'MIFA-INVES 2026',supplier:'Indah Yatama Cargo Bogor',units:[],notes:'',nomMHB:'MHB 004/2024',normalized:true},
+  {id:41,itemCode:'ITEM-0041',rawName:'Stud Bolt M30 Grade B7 & Nut 2H',stdName:'Stud Bolt M30 Grade B7 + Nut 2H',category:'Fastener',unitPrice:125000,qty:50,um:'Set',tglPO:'2022-06-15',project:'PT ABC OM',supplier:'Indo Perkasa Mandiri',units:['FLANGE-001'],notes:'',nomMHB:'MHB 006/2022',normalized:true},
+  {id:42,itemCode:'ITEM-0042',rawName:'Stud Bolt M30 Gr.B7 + Nut 2H',stdName:'Stud Bolt M30 Grade B7 + Nut 2H',category:'Fastener',unitPrice:148000,qty:50,um:'Set',tglPO:'2024-10-14',project:'PT ABC OM',supplier:'Indo Perkasa Mandiri',units:['FLANGE-001'],notes:'',nomMHB:'MHB 010/2024',normalized:true},
+];
+
+let UNITS = [
+  {code:'PC200-001',name:'Excavator Komatsu PC200-8 Unit 1',type:'Excavator',project:'PT MTK OM',status:'Aktif'},
+  {code:'PC200-002',name:'Excavator Komatsu PC200-8 Unit 2',type:'Excavator',project:'PT ABC OM',status:'Aktif'},
+  {code:'PC300-001',name:'Excavator Komatsu PC300-7 Unit 1',type:'Excavator',project:'PT ABC OM',status:'Aktif'},
+  {code:'PC300-002',name:'Excavator Komatsu PC300-7 Unit 2',type:'Excavator',project:'PT ABC OM',status:'Standby'},
+  {code:'DT-001',name:'Dump Truck HD785 Unit 1',type:'Dump Truck',project:'PT MTK OM',status:'Aktif'},
+  {code:'DT-002',name:'Dump Truck HD785 Unit 2',type:'Dump Truck',project:'PT MTK OM',status:'Aktif'},
+  {code:'DT-003',name:'Dump Truck HD785 Unit 3',type:'Dump Truck',project:'PT MTK OM',status:'Perbaikan'},
+  {code:'WL-001',name:'Wheel Loader WA380 Unit 1',type:'Wheel Loader',project:'PT MTK OM',status:'Aktif'},
+  {code:'CONV-001',name:'Conveyor Belt BC-01 Crushing Station',type:'Conveyor',project:'PT MTK OM',status:'Aktif'},
+  {code:'CONV-002',name:'Conveyor Belt BC-02 Transfer',type:'Conveyor',project:'PT MTK OM',status:'Aktif'},
+  {code:'CONV-003',name:'Conveyor Belt BC-03 Stacking',type:'Conveyor',project:'PT ABC OM',status:'Aktif'},
+  {code:'PUMP-001',name:'Pompa Air Sentrifugal P-01',type:'Pompa',project:'PT EST OM',status:'Aktif'},
+  {code:'PUMP-002',name:'Pompa Solar Industri P-02',type:'Pompa',project:'PT EST OM',status:'Aktif'},
+  {code:'WTR-001',name:'Water Truck Mitsubishi WTR-01',type:'Dump Truck',project:'PT MTK OM',status:'Aktif'},
+  {code:'DOMS-WHE-001',name:'Wheel Dozer WD900-3 Unit 1',type:'Bulldozer',project:'MIFA-INVES 2026',status:'Aktif'},
+  {code:'DOMS-WHE-002',name:'Wheel Dozer WD900-3 Unit 2',type:'Bulldozer',project:'MIFA-INVES 2026',status:'Aktif'},
+  {code:'PIPE-LINE-001',name:'Pipeline PLN BBI Jalur A',type:'Lainnya',project:'PT PLN BBI OM',status:'Aktif'},
+  {code:'FLANGE-001',name:'Flange Connection ABC Jalur 1',type:'Lainnya',project:'PT ABC OM',status:'Aktif'},
+  {code:'FABR-GENERAL',name:'Fabrikasi Umum / Workshop',type:'Lainnya',project:'General',status:'Aktif'},
+];
+
+// ===================== NORM GROUPS (deduplicate suggestions) =====================
+const NORM_GROUPS = [
+  {
+    std:'BBM Solar Industri B35/B40',
+    variants:['Fuel Bio Solar B35','Fuel Bio Solar - B40','HSD Solar Industri','BBM ( Fuel Solar ) B35/B40','BBM Fuel Solar HSD','BBM ( Fuel Solar HSD )','Fuel HSD Solar','1. BBM ( Fuel Solar ) B40'],
+    count:210, category:'BBM / Fuel', similarity:95, approved:true
+  },
+  {
+    std:'Bearing 23036 CCK/W33 FAG',
+    variants:['Bearing 23036 CCK/33 FAG','Bearing 23036 CCK/33 "FAG"','Bearing 23036 CCK / W33 FAG'],
+    count:6, category:'Bearing', similarity:92, approved:true
+  },
+  {
+    std:'Bearing UCT 212 SNR',
+    variants:['Bearing UCT 212 SNR','Bearing UCT-212 SNR','UCT 212 SNR Bearing'],
+    count:4, category:'Bearing', similarity:88, approved:true
+  },
+  {
+    std:'Conveyor Belt EP-1000/4 W1200mm',
+    variants:['Conveyor Belt EP 1000/4 1200mm','Conveyor Belt EP 1000/4 W.1200mm','Belt Conveyor EP1000/4 x 1200mm'],
+    count:8, category:'Belt & Conveyor', similarity:91, approved:true
+  },
+  {
+    std:'Grease Shell Gadus S2 V220 18Kg',
+    variants:['Grease Gadus S2 V220 18Kg','Grease Gadus S2 V220','Grease Gadus S2-V220 18Kg/drum','Gadus S2 V220'],
+    count:12, category:'Pelumas / Oli', similarity:89, approved:true
+  },
+  {
+    std:'Baut Mur Hex Grade 8.8 M20x80 + Ring',
+    variants:['Baut Mur Hex 8.8 M20x80 + 2 Ring Plat + 1 Ring Ver','Baut Mur Hex 8,8 + 2 Ring Plat + 1 Ring Ver','Baut Hex 8.8 M20x80 dgn Ring'],
+    count:18, category:'Fastener', similarity:86, approved:true
+  },
+  {
+    std:'Filter Udara Donaldson P181050',
+    variants:['Filter Udara Donaldson P181050','Air Filter Donaldson P181050','Filter Air Donaldson PN P181050'],
+    count:9, category:'Filter & Seal', similarity:93, approved:false
+  },
+  {
+    std:'Plate SS400 t10mm x 1200x2400',
+    variants:['Plate 10mm x 1200 x 2400 SS400','Plate SS400 10mm X 1200 x 2400','Plat SS400 10 x 1200 x 2400'],
+    count:7, category:'Material Besi', similarity:87, approved:false
+  },
+  {
+    std:'Pipa SCH40 4" API 5L',
+    variants:["Pipe SCH40 4 inch API 5L","Pipe SCH40 4'' API 5L","Pipa 4 Inch SCH40 API 5L"],
+    count:5, category:'Pipa & Selang', similarity:90, approved:false
+  },
+  {
+    std:'Transport Charge 0-50km',
+    variants:['Transport Charge 0-50 km','Transport Charge (0 - 50 km)','Transport Charge 0 - 50km'],
+    count:11, category:'Transport & Sewa', similarity:96, approved:false
+  },
+  {
+    std:'Stud Bolt M30 Grade B7 + Nut 2H',
+    variants:['Stud Bolt M30 Grade B7 & Nut 2H','Stud Bolt M30 Gr.B7 + Nut 2H'],
+    count:4, category:'Fastener', similarity:94, approved:false
+  },
+  {
+    std:'Oli Mesin Shell Rimula R4X 15W-40 209L',
+    variants:['Shell Rimula R4 X 15W-40 209L','Shell Rimula R4X 15W40 Drum 209 Liter','Oli Rimula R4 X 15W-40'],
+    count:6, category:'Pelumas / Oli', similarity:88, approved:false
+  },
+];
+
+// ===================== STATE =====================
+let filtered = [...ITEMS];
+let sortKey = null, sortDir = 1, page = 1;
+const PAGE = 20;
+let editId = null, editUnits = [];
+let inputUnits = [];
+let trendChart1 = null, trendChart2 = null;
+
+// ===================== UTILS =====================
+function fmtRp(v) {
+  if(!v||isNaN(v)) return '–';
+  if(v>=1e9) return 'Rp '+(v/1e9).toFixed(2)+' M';
+  if(v>=1e6) return 'Rp '+(v/1e6).toFixed(1)+' jt';
+  if(v>=1e3) return 'Rp '+(v/1e3).toFixed(0)+'k';
+  return 'Rp '+Math.round(v).toLocaleString('id-ID');
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+function nextId() { return ITEMS.length ? Math.max(...ITEMS.map(i=>i.id))+1 : 1; }
+function nextCode() { const n = ITEMS.length+1; return 'ITEM-'+String(n).padStart(4,'0'); }
+
+// ===================== PANELS =====================
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  const map = {database:0,input:1,normalize:2,trend:3,units:4};
+  document.querySelectorAll('.nav-item')[map[name]].classList.add('active');
+  if(name==='database') renderTable();
+  if(name==='normalize') renderNorm();
+  if(name==='trend') renderTrendSelect();
+  if(name==='units') renderUnits();
+  updateSidebar();
+}
+
+// ===================== TABLE =====================
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const cat = document.getElementById('fCat').value;
+  const proj = document.getElementById('fProj').value;
+  const yr = document.getElementById('fYear').value;
+  const unit = document.getElementById('fUnit').value;
+  filtered = ITEMS.filter(r => {
+    if(cat && r.category!==cat) return false;
+    if(proj && r.project!==proj) return false;
+    if(yr && !r.tglPO.startsWith(yr)) return false;
+    if(unit && !r.units.includes(unit)) return false;
+    if(q && !r.stdName.toLowerCase().includes(q) && !r.rawName.toLowerCase().includes(q) && !r.supplier.toLowerCase().includes(q) && !r.itemCode.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if(sortKey) doSort();
+  page=1; renderTable();
+}
+function resetFilters() {
+  document.getElementById('searchInput').value='';
+  document.getElementById('fCat').value='';
+  document.getElementById('fProj').value='';
+  document.getElementById('fYear').value='';
+  document.getElementById('fUnit').value='';
+  applyFilters();
+}
+function sortTable(key) {
+  if(sortKey===key) sortDir*=-1; else{sortKey=key;sortDir=1;}
+  doSort(); renderTable();
+}
+function doSort() {
+  filtered.sort((a,b)=>{
+    let va=a[sortKey],vb=b[sortKey];
+    if(typeof va==='number') return (va-vb)*sortDir;
+    return String(va||'').localeCompare(String(vb||''))*sortDir;
+  });
+}
+const catBadge = c => {
+  const m={'BBM / Fuel':'badge-blue','Bearing':'badge-green','Belt & Conveyor':'badge-purple',
+    'Mesin & Motor':'badge-red','Fastener':'badge-amber','Material Besi':'badge-green',
+    'Pelumas / Oli':'badge-amber','Jasa / Fabrikasi':'badge-gray','Filter & Seal':'badge-gray',
+    'Transmisi':'badge-blue','Pipa & Selang':'badge-purple','Transport & Sewa':'badge-gray','Lainnya':'badge-gray'};
+  return m[c]||'badge-gray';
+};
+const projBadge = p => {
+  const m={'PT MTK OM':'badge-blue','PT ABC OM':'badge-green','PT EST OM':'badge-purple',
+    'MTK-INVES':'badge-red','MIFA-INVES 2026':'badge-amber'};
+  return m[p]||'badge-gray';
+};
+function renderTable() {
+  const s=(page-1)*PAGE, e=Math.min(s+PAGE,filtered.length);
+  const tbody = document.getElementById('itemTbody');
+  tbody.innerHTML = filtered.slice(s,e).map(r=>`
+    <tr>
+      <td class="td-mono" style="color:var(--text3)">${r.itemCode}</td>
+      <td>
+        <div class="td-desc" title="${r.stdName}" style="font-weight:500">${r.stdName}</div>
+        ${r.rawName!==r.stdName?`<div style="font-size:10px;color:var(--text3);margin-top:1px;font-family:var(--mono)">${r.rawName.slice(0,40)}${r.rawName.length>40?'...':''}</div>`:''}
+      </td>
+      <td><span class="badge ${catBadge(r.category)}">${r.category}</span></td>
+      <td class="td-price">${fmtRp(r.unitPrice)}</td>
+      <td class="td-qty">${(r.qty||0).toLocaleString('id-ID')}</td>
+      <td style="color:var(--text2);font-size:11px">${r.um}</td>
+      <td class="td-mono" style="font-size:11px;color:var(--text2)">${r.tglPO}</td>
+      <td>
+        ${r.units.length>0
+          ? r.units.map(u=>`<span class="badge badge-blue" style="margin:1px;font-size:9px">${u}</span>`).join('')
+          : '<span style="font-size:10px;color:var(--text3)">–</span>'}
+      </td>
+      <td><span class="badge ${projBadge(r.project)}" style="font-size:9px">${r.project}</span></td>
+      <td style="max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--text3)">${r.supplier}</td>
+      <td>
+        <div class="td-actions">
+          <button class="btn btn-secondary btn-xs" onclick="openEdit(${r.id})">Edit</button>
+          <button class="btn btn-secondary btn-xs" onclick="showTrendForItem('${r.stdName.replace(/'/g,"\\'")}')">Trend</button>
+        </div>
+      </td>
+    </tr>`).join('') || `<tr><td colspan="11" class="empty">Tidak ada item ditemukan</td></tr>`;
+
+  document.getElementById('tblCount').textContent = `${filtered.length.toLocaleString('id-ID')} item`;
+  document.getElementById('pageInfo').textContent = `Hal ${page} / ${Math.ceil(filtered.length/PAGE)||1}`;
+  document.getElementById('totalInfo').textContent = `${filtered.length} dari ${ITEMS.length} item`;
+  document.getElementById('btnPrev').disabled = page<=1;
+  document.getElementById('btnNext').disabled = page>=Math.ceil(filtered.length/PAGE);
+
+  // metrics
+  document.getElementById('m1').textContent = ITEMS.length.toLocaleString('id-ID');
+  const prices = ITEMS.filter(i=>i.unitPrice>0).map(i=>i.unitPrice);
+  document.getElementById('m3').textContent = prices.length ? fmtRp(prices.reduce((a,b)=>a+b)/prices.length) : '–';
+  document.getElementById('m4').textContent = ITEMS.filter(i=>i.units.length>0).length;
+  document.getElementById('m5').textContent = NORM_GROUPS.filter(g=>!g.approved).length;
+  updateSidebar();
+}
+function prevPage(){if(page>1){page--;renderTable();}}
+function nextPage(){if(page<Math.ceil(filtered.length/PAGE)){page++;renderTable();}}
+function updateSidebar() {
+  document.getElementById('sfTotal').textContent = ITEMS.length;
+  document.getElementById('sfNorm').textContent = ITEMS.filter(i=>i.normalized).length;
+  document.getElementById('sfUnits').textContent = UNITS.length;
+}
+
+// ===================== UNIT FILTER POPULATE =====================
+function populateUnitFilter() {
+  const sel = document.getElementById('fUnit');
+  UNITS.forEach(u=>{
+    const o=document.createElement('option'); o.value=u.code; o.textContent=u.code+' - '+u.name.slice(0,20);
+    sel.appendChild(o);
+  });
+}
+
+// ===================== EDIT MODAL =====================
+function openEdit(id) {
+  const item = ITEMS.find(i=>i.id===id);
+  if(!item) return;
+  editId = id;
+  editUnits = [...(item.units||[])];
+  document.getElementById('editModalSub').textContent = item.itemCode+' · '+item.rawName;
+  document.getElementById('edit_stdName').value = item.stdName;
+  document.getElementById('edit_price').value = item.unitPrice;
+  document.getElementById('edit_qty').value = item.qty;
+  document.getElementById('edit_notes').value = item.notes||'';
+  renderEditUnitTags();
+  document.getElementById('editOverlay').classList.add('show');
+}
+function closeEditModal(){ document.getElementById('editOverlay').classList.remove('show'); }
+function handleEditUnitTag(e){
+  if(e.key==='Enter'||e.key===','){
+    e.preventDefault();
+    const v=document.getElementById('editUnitTagInput').value.trim().toUpperCase();
+    if(v && !editUnits.includes(v)){ editUnits.push(v); document.getElementById('editUnitTagInput').value=''; renderEditUnitTags(); }
+  }
+}
+function renderEditUnitTags(){
+  const c=document.getElementById('editUnitTagsContainer');
+  const input=document.getElementById('editUnitTagInput');
+  c.innerHTML=''; c.appendChild(input);
+  editUnits.forEach((u,i)=>{
+    const tag=document.createElement('span'); tag.className='unit-tag';
+    tag.innerHTML=u+` <span class="rm" onclick="removeEditUnit(${i})">✕</span>`;
+    c.insertBefore(tag,input);
+  });
+}
+function removeEditUnit(i){ editUnits.splice(i,1); renderEditUnitTags(); }
+function saveEdit(){
+  const item=ITEMS.find(i=>i.id===editId);
+  if(!item) return;
+  item.stdName=document.getElementById('edit_stdName').value;
+  item.unitPrice=parseFloat(document.getElementById('edit_price').value)||0;
+  item.qty=parseFloat(document.getElementById('edit_qty').value)||0;
+  item.notes=document.getElementById('edit_notes').value;
+  item.units=[...editUnits];
+  closeEditModal(); applyFilters(); showToast('Item berhasil diupdate');
+}
+
+// ===================== INPUT FORM =====================
+function suggestStdName(){
+  const raw=document.getElementById('inp_rawName').value.toLowerCase();
+  const suggestions=document.getElementById('nameSuggestions');
+  suggestions.innerHTML='';
+  if(raw.length<4) return;
+  const matches=NORM_GROUPS.filter(g=>g.variants.some(v=>v.toLowerCase().includes(raw.slice(0,8)))||g.std.toLowerCase().includes(raw.slice(0,8)));
+  if(matches.length){
+    document.getElementById('inp_stdName').value=matches[0].std;
+    matches.slice(0,4).forEach(m=>{
+      const btn=document.createElement('button');
+      btn.className='badge badge-green'; btn.style.cursor='pointer'; btn.textContent=m.std;
+      btn.onclick=()=>document.getElementById('inp_stdName').value=m.std;
+      suggestions.appendChild(btn);
+    });
+  }
+  // Auto-suggest category
+  if(raw.includes('bbm')||raw.includes('solar')||raw.includes('fuel')) document.getElementById('inp_cat').value='BBM / Fuel';
+  else if(raw.includes('bearing')) document.getElementById('inp_cat').value='Bearing';
+  else if(raw.includes('belt')||raw.includes('conveyor')) document.getElementById('inp_cat').value='Belt & Conveyor';
+  else if(raw.includes('grease')||raw.includes('oli')||raw.includes('oil')) document.getElementById('inp_cat').value='Pelumas / Oli';
+  else if(raw.includes('filter')) document.getElementById('inp_cat').value='Filter & Seal';
+  else if(raw.includes('plate')||raw.includes('plat')) document.getElementById('inp_cat').value='Material Besi';
+  else if(raw.includes('baut')||raw.includes('bolt')||raw.includes('stud')) document.getElementById('inp_cat').value='Fastener';
+  else if(raw.includes('pipe')||raw.includes('pipa')) document.getElementById('inp_cat').value='Pipa & Selang';
+  // Auto unit suggestions
+  const us=document.getElementById('unitSuggestions');
+  us.innerHTML='';
+  UNITS.slice(0,6).forEach(u=>{
+    const btn=document.createElement('button');
+    btn.className='btn btn-secondary btn-xs'; btn.textContent=u.code;
+    btn.onclick=()=>{ if(!inputUnits.includes(u.code)){inputUnits.push(u.code);renderInputUnitTags();} };
+    us.appendChild(btn);
+  });
+}
+function handleUnitTag(e){
+  if(e.key==='Enter'||e.key===','){
+    e.preventDefault();
+    const v=document.getElementById('unitTagInput').value.trim().toUpperCase();
+    if(v && !inputUnits.includes(v)){ inputUnits.push(v); document.getElementById('unitTagInput').value=''; renderInputUnitTags(); }
+  }
+}
+function renderInputUnitTags(){
+  const c=document.getElementById('unitTagsContainer');
+  const inp=document.getElementById('unitTagInput');
+  c.innerHTML=''; c.appendChild(inp);
+  inputUnits.forEach((u,i)=>{
+    const tag=document.createElement('span'); tag.className='unit-tag';
+    tag.innerHTML=u+` <span class="rm" onclick="removeInputUnit(${i})">✕</span>`;
+    c.insertBefore(tag,inp);
+  });
+}
+function removeInputUnit(i){ inputUnits.splice(i,1); renderInputUnitTags(); }
+function saveItem(){
+  const raw=document.getElementById('inp_rawName').value.trim();
+  const std=document.getElementById('inp_stdName').value.trim()||raw;
+  if(!raw){showToast('Nama barang wajib diisi'); return;}
+  const code=document.getElementById('inp_itemCode').value.trim()||nextCode();
+  const newItem={
+    id:nextId(), itemCode:code, rawName:raw, stdName:std,
+    category:document.getElementById('inp_cat').value,
+    unitPrice:parseFloat(document.getElementById('inp_price').value)||0,
+    qty:parseFloat(document.getElementById('inp_qty').value)||0,
+    um:document.getElementById('inp_um').value,
+    tglPO:document.getElementById('inp_tglPO').value||new Date().toISOString().slice(0,10),
+    noPO:document.getElementById('inp_noPO').value,
+    project:document.getElementById('inp_proj').value,
+    supplier:document.getElementById('inp_supplier').value,
+    units:[...inputUnits],
+    notes:document.getElementById('inp_notes').value,
+    nomMHB:'', normalized:std!==raw
+  };
+  ITEMS.unshift(newItem);
+  clearForm();
+  showPanel('database');
+  showToast('✓ Item "'+std+'" berhasil disimpan');
+}
+function clearForm(){
+  ['inp_rawName','inp_stdName','inp_itemCode','inp_price','inp_qty','inp_noPO','inp_supplier','inp_notes'].forEach(id=>document.getElementById(id).value='');
+  inputUnits=[];renderInputUnitTags();
+  document.getElementById('nameSuggestions').innerHTML='';
+  document.getElementById('unitSuggestions').innerHTML='';
+}
+
+// ===================== NORMALIZE =====================
+function renderNorm(){
+  const c=document.getElementById('normGroups');
+  c.innerHTML='';
+  const pending=NORM_GROUPS.filter(g=>!g.approved);
+  const done=NORM_GROUPS.filter(g=>g.approved);
+  if(pending.length){
+    c.innerHTML+=`<div class="sec-title" style="margin-bottom:10px">${pending.length} GRUP MENUNGGU REVIEW</div>`;
+    pending.forEach((g,i)=>{
+      const gi=NORM_GROUPS.indexOf(g);
+      c.innerHTML+=`<div class="norm-item">
+        <div class="norm-header">
+          <div style="flex:1">
+            <div style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:4px">NAMA STANDAR · ${g.count} transaksi · <span class="badge ${catBadge(g.category)}">${g.category}</span></div>
+            <input type="text" class="norm-std-input" value="${g.std}" id="normStd_${gi}" placeholder="Nama standar...">
+            <div class="similarity-bar"><div class="similarity-fill" style="width:${g.similarity}%"></div></div>
+            <div style="font-size:10px;color:var(--text3);margin-top:2px;font-family:var(--mono)">Similaritas: ${g.similarity}%</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0">
+            <button class="btn btn-success btn-sm" onclick="approveGroup(${gi})">✓ Approve</button>
+            <button class="btn btn-secondary btn-sm" onclick="skipGroup(${gi})">Skip</button>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:5px;font-family:var(--mono)">VARIAN NAMA DITEMUKAN:</div>
+        <div class="norm-variants">${g.variants.map(v=>`<span class="norm-variant">${v}</span>`).join('')}</div>
+      </div>`;
+    });
+  }
+  if(done.length){
+    c.innerHTML+=`<div class="divider"></div><div class="sec-title" style="margin-bottom:10px;color:var(--accent2)">${done.length} GRUP SUDAH DIAPPROVE</div>`;
+    done.forEach((g,i)=>{
+      const gi=NORM_GROUPS.indexOf(g);
+      c.innerHTML+=`<div class="norm-item" style="opacity:.6;border-color:rgba(0,212,170,.15)">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <span class="badge badge-green" style="margin-right:6px">✓ Approved</span>
+            <span style="font-size:12px;font-weight:500;color:var(--text)">${g.std}</span>
+            <span style="font-size:10px;color:var(--text3);margin-left:8px;font-family:var(--mono)">${g.count} transaksi · ${g.variants.length} varian</span>
+          </div>
+          <button class="btn btn-secondary btn-xs" onclick="unapproveGroup(${gi})">Revisi</button>
+        </div>
+      </div>`;
+    });
+  }
+}
+function approveGroup(i){
+  const std=document.getElementById('normStd_'+i)?.value||NORM_GROUPS[i].std;
+  NORM_GROUPS[i].std=std; NORM_GROUPS[i].approved=true;
+  ITEMS.forEach(item=>{ if(NORM_GROUPS[i].variants.some(v=>item.rawName.toLowerCase().includes(v.toLowerCase().slice(0,15)))){ item.stdName=std; item.normalized=true; } });
+  renderNorm(); showToast('✓ Grup "'+std+'" diapprove');
+}
+function skipGroup(i){ NORM_GROUPS[i].approved=true; renderNorm(); showToast('Grup di-skip'); }
+function unapproveGroup(i){ NORM_GROUPS[i].approved=false; renderNorm(); }
+function approveAll(){
+  NORM_GROUPS.filter(g=>!g.approved).forEach(g=>{
+    g.approved=true;
+    ITEMS.forEach(item=>{ if(g.variants.some(v=>item.rawName.toLowerCase().includes(v.toLowerCase().slice(0,12)))){ item.stdName=g.std; item.normalized=true; } });
+  });
+  renderNorm(); showToast('✓ Semua grup diapprove — '+NORM_GROUPS.length+' nama standar aktif');
+}
+
+// ===================== TREND PANEL =====================
+function renderTrendSelect(){
+  const sel=document.getElementById('trendItemSelect');
+  sel.innerHTML='<option value="">-- Pilih Item --</option>';
+  const seen=new Set();
+  ITEMS.forEach(item=>{ if(!seen.has(item.stdName)){seen.add(item.stdName); const o=document.createElement('option'); o.value=item.stdName; o.textContent=item.stdName; sel.appendChild(o); } });
+}
+function showTrendForItem(name){
+  showPanel('trend');
+  setTimeout(()=>{ document.getElementById('trendItemSelect').value=name; renderTrendPanel(); },100);
+}
+function renderTrendPanel(){
+  const name=document.getElementById('trendItemSelect').value;
+  const c=document.getElementById('trendContent');
+  if(!name){ c.innerHTML='<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><br>Pilih item untuk melihat trend</div>'; return; }
+  const items=ITEMS.filter(i=>i.stdName===name).sort((a,b)=>a.tglPO.localeCompare(b.tglPO));
+  if(!items.length){c.innerHTML='<div class="empty">Data tidak ditemukan</div>';return;}
+  const prices=items.map(i=>i.unitPrice), qtys=items.map(i=>i.qty), labels=items.map(i=>i.tglPO.slice(0,7));
+  const minP=Math.min(...prices), maxP=Math.max(...prices), pChange=prices.length>1?((prices[prices.length-1]-prices[0])/prices[0]*100).toFixed(1):0;
+  const allUnits=[...new Set(items.flatMap(i=>i.units))];
+  const suppliers=[...new Set(items.map(i=>i.supplier))];
+  c.innerHTML=`
+    <div class="trend-card">
+      <div class="trend-title">${name}</div>
+      <div class="trend-sub">${items[0].category} · ${items.length} transaksi · ${items[0].tglPO} s/d ${items[items.length-1].tglPO}</div>
+      <div class="trend-stats">
+        <div class="trend-stat"><div class="trend-stat-l">Harga Pertama</div><div class="trend-stat-v">${fmtRp(prices[0])}</div></div>
+        <div class="trend-stat"><div class="trend-stat-l">Harga Terakhir</div><div class="trend-stat-v">${fmtRp(prices[prices.length-1])}</div></div>
+        <div class="trend-stat"><div class="trend-stat-l">Perubahan Harga</div><div class="trend-stat-v ${pChange>0?'up':'dn'}">${pChange>0?'+':''}${pChange}%</div></div>
+        <div class="trend-stat"><div class="trend-stat-l">Total Transaksi</div><div class="trend-stat-v">${items.length}x</div></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+      <div class="trend-card" style="padding:14px">
+        <div class="trend-sub">TREND HARGA SATUAN</div>
+        <div class="chart-container"><canvas id="tChart1" role="img" aria-label="Trend harga satuan item">Chart harga</canvas></div>
+      </div>
+      <div class="trend-card" style="padding:14px">
+        <div class="trend-sub">TREND QTY ORDER</div>
+        <div class="chart-container"><canvas id="tChart2" role="img" aria-label="Trend qty order">Chart qty</canvas></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+      <div class="trend-card" style="padding:14px">
+        <div class="trend-sub">UNIT ALOKASI</div>
+        ${allUnits.length?allUnits.map(u=>`<span class="badge badge-blue" style="margin:2px;font-size:11px">${u}</span>`).join(''):'<span style="color:var(--text3);font-size:12px">Belum ada unit alokasi</span>'}
+      </div>
+      <div class="trend-card" style="padding:14px">
+        <div class="trend-sub">SUPPLIER</div>
+        ${suppliers.map(s=>`<span class="badge badge-gray" style="margin:2px;font-size:11px">${s}</span>`).join('')}
+      </div>
+    </div>
+    <div class="trend-card" style="padding:0;overflow:hidden">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead><tr>
+          <th style="padding:10px 12px;text-align:left;font-size:10px;font-family:var(--mono);color:var(--text3);border-bottom:1px solid var(--border);background:var(--surface)">TGL PO</th>
+          <th style="padding:10px 12px;text-align:left;font-size:10px;font-family:var(--mono);color:var(--text3);border-bottom:1px solid var(--border);background:var(--surface)">HARGA SATUAN</th>
+          <th style="padding:10px 12px;text-align:left;font-size:10px;font-family:var(--mono);color:var(--text3);border-bottom:1px solid var(--border);background:var(--surface)">QTY</th>
+          <th style="padding:10px 12px;text-align:left;font-size:10px;font-family:var(--mono);color:var(--text3);border-bottom:1px solid var(--border);background:var(--surface)">UNIT ALOKASI</th>
+          <th style="padding:10px 12px;text-align:left;font-size:10px;font-family:var(--mono);color:var(--text3);border-bottom:1px solid var(--border);background:var(--surface)">PROYEK</th>
+          <th style="padding:10px 12px;text-align:left;font-size:10px;font-family:var(--mono);color:var(--text3);border-bottom:1px solid var(--border);background:var(--surface)">SUPPLIER</th>
+        </tr></thead>
+        <tbody>
+          ${items.map((r,idx)=>{
+            const prevP=idx>0?items[idx-1].unitPrice:null;
+            const diff=prevP?((r.unitPrice-prevP)/prevP*100).toFixed(1):null;
+            const diffStr=diff?`<span style="font-size:10px;margin-left:4px;color:${diff>0?'#ff6b6b':'var(--accent2)'}">${diff>0?'↑':'↓'}${Math.abs(diff)}%</span>`:'';
+            return `<tr>
+              <td style="padding:9px 12px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:11px;color:var(--text2)">${r.tglPO}</td>
+              <td style="padding:9px 12px;border-bottom:1px solid var(--border);font-family:var(--mono);font-weight:500;color:var(--accent2)">${fmtRp(r.unitPrice)}${diffStr}</td>
+              <td style="padding:9px 12px;border-bottom:1px solid var(--border);font-family:var(--mono)">${(r.qty||0).toLocaleString('id-ID')} ${r.um}</td>
+              <td style="padding:9px 12px;border-bottom:1px solid var(--border)">${r.units.map(u=>`<span class="badge badge-blue" style="font-size:9px;margin:1px">${u}</span>`).join('')||'–'}</td>
+              <td style="padding:9px 12px;border-bottom:1px solid var(--border)"><span class="badge ${projBadge(r.project)}" style="font-size:9px">${r.project}</span></td>
+              <td style="padding:9px 12px;border-bottom:1px solid var(--border);font-size:11px;color:var(--text3)">${r.supplier}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+
+  if(trendChart1){trendChart1.destroy();trendChart1=null;}
+  if(trendChart2){trendChart2.destroy();trendChart2=null;}
+  setTimeout(()=>{
+    trendChart1=new Chart(document.getElementById('tChart1'),{
+      type:'line',
+      data:{labels,datasets:[{label:'Harga',data:prices,borderColor:'#3d7cff',backgroundColor:'rgba(61,124,255,.1)',fill:true,tension:0.3,pointRadius:4,pointBackgroundColor:'#3d7cff'}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmtRp(v),color:'#5a5f72',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},x:{ticks:{color:'#5a5f72',font:{size:10},maxRotation:45},grid:{color:'rgba(255,255,255,.04)'}}}}
+    });
+    trendChart2=new Chart(document.getElementById('tChart2'),{
+      type:'bar',
+      data:{labels,datasets:[{label:'Qty',data:qtys,backgroundColor:'rgba(0,212,170,.6)',borderRadius:4}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{color:'#5a5f72',font:{size:10},callback:v=>v.toLocaleString()},grid:{color:'rgba(255,255,255,.04)'}},x:{ticks:{color:'#5a5f72',font:{size:10},maxRotation:45},grid:{color:'rgba(255,255,255,.04)'}}}}
+    });
+  }, 100);
+}
+
+// ===================== UNITS PANEL =====================
+function renderUnits(){
+  const tbody=document.getElementById('unitTbody');
+  const statusBadge=s=>s==='Aktif'?'badge-green':s==='Perbaikan'?'badge-red':'badge-gray';
+  tbody.innerHTML=UNITS.map((u,i)=>`<tr>
+    <td class="td-mono" style="color:var(--accent)">${u.code}</td>
+    <td style="font-weight:500">${u.name}</td>
+    <td><span class="badge badge-purple">${u.type}</span></td>
+    <td><span class="badge ${projBadge(u.project)}" style="font-size:9px">${u.project}</span></td>
+    <td><span class="badge ${statusBadge(u.status)}">${u.status}</span></td>
+    <td><button class="btn btn-secondary btn-xs" onclick="removeUnit(${i})">Hapus</button></td>
+  </tr>`).join('');
+  document.getElementById('sfUnits').textContent=UNITS.length;
+}
+function openUnitModal(){ document.getElementById('unitOverlay').classList.add('show'); }
+function closeUnitModal(){ document.getElementById('unitOverlay').classList.remove('show'); }
+function saveUnit(){
+  const code=document.getElementById('u_code').value.trim().toUpperCase();
+  const name=document.getElementById('u_name').value.trim();
+  if(!code||!name){showToast('Kode dan nama unit wajib diisi');return;}
+  UNITS.push({code,name,type:document.getElementById('u_type').value,project:document.getElementById('u_proj').value,status:document.getElementById('u_status').value});
+  ['u_code','u_name'].forEach(id=>document.getElementById(id).value='');
+  closeUnitModal(); renderUnits();
+  const sel=document.getElementById('fUnit'); const o=document.createElement('option'); o.value=code; o.textContent=code+' - '+name.slice(0,20); sel.appendChild(o);
+  showToast('✓ Unit '+code+' ditambahkan');
+}
+function removeUnit(i){ UNITS.splice(i,1); renderUnits(); showToast('Unit dihapus'); }
+
+// ===================== EXPORT =====================
+function exportCSV(){
+  const headers=['Kode Item','Nama Standar','Nama Raw','Kategori','Harga Satuan','Qty','Satuan','Tgl PO','Proyek','Supplier','Unit Alokasi','Notes'];
+  const rows=ITEMS.map(r=>[r.itemCode,r.stdName,r.rawName,r.category,r.unitPrice,r.qty,r.um,r.tglPO,r.project,r.supplier,(r.units||[]).join(';'),r.notes||''].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
+  const csv='sep=,\n'+headers.join(',')+'\n'+rows.join('\n');
+  const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv); a.download='database_barang_procurement_'+new Date().toISOString().slice(0,10)+'.csv'; a.click();
+  showToast('✓ CSV berhasil diexport ('+ITEMS.length+' item)');
+}
+
+// ===================== INIT =====================
+populateUnitFilter();
+applyFilters();
+</script>
+</body>
+</html>
